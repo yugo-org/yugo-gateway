@@ -4,32 +4,26 @@ server:
 spring:
   application:
     name: yugo-gateway
-
-  # Redis for rate limiting
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
+      host: ${REDIS_HOST:yugo-redis}
       port: ${REDIS_PORT:6379}
-
+      database: 5
   cloud:
     gateway:
-      # Enable service discovery integration
       discovery:
         locator:
           enabled: true
           lower-case-service-id: true
-
-      # Default filters applied to ALL routes
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
-
       globalcors:
         cors-configurations:
           '[/**]':
             allowedOrigins:
-              - "http://localhost:3000"     # Admin dashboard dev
-              - "http://localhost:5173"     # Vite dev server
-              - "${ALLOWED_ORIGIN:*}"       # Production domain via env var
+              - "http://localhost:3000"
+              - "http://localhost:5173"
+              - "${ALLOWED_ORIGIN:*}"
             allowedMethods:
               - GET
               - POST
@@ -38,10 +32,7 @@ spring:
               - OPTIONS
             allowedHeaders: "*"
             allowCredentials: true
-
       routes:
-
-        # ?? AUTH SERVICE ??????????????????????????????????????????
         - id: yugo-auth-public
           uri: lb://yugo-auth
           predicates:
@@ -52,9 +43,6 @@ spring:
                 redis-rate-limiter.replenishRate: 10
                 redis-rate-limiter.burstCapacity: 20
                 key-resolver: "#{@ipKeyResolver}"
-          # No auth filter ? these are public endpoints (login, register)
-
-        # ?? ROUTING SERVICE ???????????????????????????????????????
         - id: yugo-routing
           uri: lb://yugo-routing
           predicates:
@@ -66,30 +54,22 @@ spring:
                 redis-rate-limiter.replenishRate: 20
                 redis-rate-limiter.burstCapacity: 50
                 key-resolver: "#{@userKeyResolver}"
-
-        # ?? WALLET SERVICE ????????????????????????????????????????
         - id: yugo-wallet
           uri: lb://yugo-wallet
           predicates:
             - Path=/api/v1/wallet/**
           filters:
             - AuthFilter
-
-        # ?? TRIP SERVICE ??????????????????????????????????????????
         - id: yugo-trip
           uri: lb://yugo-trip
           predicates:
             - Path=/api/v1/trips/**
           filters:
             - AuthFilter
-
-        # ?? ROUTE DATA SERVICE ????????????????????????????????????
         - id: yugo-route-public
           uri: lb://yugo-route
           predicates:
             - Path=/api/v1/routes/public/**
-          # Public ? no auth needed for stop/route lookup
-
         - id: yugo-route-admin
           uri: lb://yugo-route
           predicates:
@@ -97,14 +77,10 @@ spring:
           filters:
             - AuthFilter
             - RoleFilter=ADMIN
-
-        # ?? TRACKING SERVICE ??????????????????????????????????????
         - id: yugo-tracking-public
           uri: lb://yugo-tracking
           predicates:
             - Path=/api/v1/tracking/buses/*/position
-          # Public ? passengers can see live bus location without auth
-
         - id: yugo-tracking-auth
           uri: lb://yugo-tracking
           predicates:
@@ -112,27 +88,16 @@ spring:
           filters:
             - AuthFilter
 
-        # ?? ADMIN BACKEND ?????????????????????????????????????????
-        - id: yugo-admin-backend
-          uri: lb://yugo-admin-backend
-          predicates:
-            - Path=/api/v1/admin/**
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-
-# Eureka client config
 eureka:
   client:
     service-url:
-      defaultZone: http://${EUREKA_USER:eureka}:${EUREKA_PASSWORD:changeme}@${EUREKA_HOST:localhost}:8761/eureka/
+      defaultZone: http://${EUREKA_USER:eureka}:${EUREKA_PASSWORD:password}@${EUREKA_HOST:yugo-eureka}:8761/eureka/
     registry-fetch-interval-seconds: 5
   instance:
     prefer-ip-address: true
     lease-renewal-interval-in-seconds: 10
     lease-expiration-duration-in-seconds: 30
 
-# JWT secret ? must match yugo-auth
 yugo:
   jwt:
     secret: ${JWT_SECRET}
