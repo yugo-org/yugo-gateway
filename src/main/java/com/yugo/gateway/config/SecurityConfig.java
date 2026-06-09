@@ -18,8 +18,8 @@ public class SecurityConfig {
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .authorizeExchange(exchange -> exchange
-                        .pathMatchers(HttpMethod.GET, "/public/ping").permitAll()
-                        .pathMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/public/ping", "/", "/docs", "/docs/**", "/api-docs", "/v3/api-docs", "/v3/api-docs/**").permitAll()
+                        .pathMatchers("/actuator", "/actuator/**").permitAll()
                         .pathMatchers("/api/v1/auth/**").permitAll()
                         .anyExchange().permitAll()
                 )
