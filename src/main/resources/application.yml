@@ -54,6 +54,131 @@ spring:
                 redis-rate-limiter.replenishRate: 20
                 redis-rate-limiter.burstCapacity: 50
                 key-resolver: "#{@userKeyResolver}"
+        - id: yugo-admin-dashboard
+          uri: lb://yugo-admin
+          predicates:
+            - Path=/api/admin,/api/admin/dashboard
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+        - id: yugo-admin-auth-register
+          uri: lb://yugo-auth
+          predicates:
+            - Path=/api/admin/users
+            - Method=POST
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - SetPath=/api/auth/register
+        - id: yugo-admin-auth-users
+          uri: lb://yugo-auth
+          predicates:
+            - Path=/api/admin/users,/api/admin/users/**
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/users/?(?<segment>.*), /api/users/$\{segment}
+        - id: yugo-admin-auth-verification
+          uri: lb://yugo-auth
+          predicates:
+            - Path=/api/admin/verification/**
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/verification/?(?<segment>.*), /api/verification/$\{segment}
+        - id: yugo-admin-wallet
+          uri: lb://yugo-wallet
+          predicates:
+            - Path=/api/admin/wallets/**,/api/admin/wallets
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/wallets/?(?<segment>.*), /api/wallets/$\{segment}
+        - id: yugo-admin-trip
+          uri: lb://yugo-trip
+          predicates:
+            - Path=/api/admin/trips/**,/api/admin/trips
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/trips/?(?<segment>.*), /api/trips/$\{segment}
+        - id: yugo-admin-vehicle-trips-active
+          uri: lb://yugo-trip
+          predicates:
+            - Path=/api/admin/vehicles/trips/active
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - SetPath=/api/vehicle-trips/active
+        - id: yugo-admin-vehicle-trips
+          uri: lb://yugo-trip
+          predicates:
+            - Path=/api/admin/vehicles/trips/**
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/vehicles/trips/?(?<segment>.*), /api/vehicle-trips/$\{segment}
+        - id: yugo-admin-vehicles
+          uri: lb://yugo-trip
+          predicates:
+            - Path=/api/admin/vehicles/**,/api/admin/vehicles
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/vehicles/?(?<segment>.*), /api/vehicles/$\{segment}
+        - id: yugo-admin-routes
+          uri: lb://yugo-route
+          predicates:
+            - Path=/api/admin/routes/**,/api/admin/routes
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/routes/?(?<segment>.*), /api/routes/$\{segment}
+        - id: yugo-admin-stops
+          uri: lb://yugo-route
+          predicates:
+            - Path=/api/admin/stops/**,/api/admin/stops
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/stops/?(?<segment>.*), /api/stops/$\{segment}
+        - id: yugo-admin-import
+          uri: lb://yugo-route
+          predicates:
+            - Path=/api/admin/import/**
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/import/?(?<segment>.*), /api/import/$\{segment}
+        - id: yugo-admin-token-device-get
+          uri: lb://yugo-token
+          predicates:
+            - Path=/api/admin/devices/*
+            - Method=GET
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/devices/(?<deviceId>[^/]+), /api/devices/device/$\{deviceId}
+        - id: yugo-admin-token-devices
+          uri: lb://yugo-token
+          predicates:
+            - Path=/api/admin/devices/**,/api/admin/devices
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/devices/?(?<segment>.*), /api/devices/$\{segment}
+        - id: yugo-admin-token
+          uri: lb://yugo-token
+          predicates:
+            - Path=/api/admin/token/**,/api/admin/token
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
+            - RewritePath=/api/admin/token/?(?<segment>.*), /api/token/$\{segment}
+        - id: yugo-wallet-webhook
+          uri: lb://yugo-wallet
+          predicates:
+            - Path=/api/webhook/**
         - id: yugo-wallet
           uri: lb://yugo-wallet
           predicates:
@@ -103,11 +228,18 @@ yugo:
     secret: ${JWT_SECRET}
     expiration-ms: 86400000
 
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /docs
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info,gateway
+      base-path: /actuator
   endpoint:
     gateway:
       enabled: true
