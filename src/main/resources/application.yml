@@ -239,7 +239,6 @@ management:
     web:
       exposure:
         include: health,info,gateway
-      base-path: /actuator
   endpoint:
     gateway:
       enabled: true
