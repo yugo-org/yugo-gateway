@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,10 +21,10 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
     private static final String BLACKLIST_PREFIX = "blacklist:";
 
     private final JwtUtil jwtUtil;
-    private final ReactiveStringRedisTemplate blacklistRedisTemplate;
+    private final ReactiveRedisTemplate<String, String> blacklistRedisTemplate;
 
     public AuthFilter(JwtUtil jwtUtil,
-                      @Qualifier("blacklistRedisTemplate") ReactiveStringRedisTemplate blacklistRedisTemplate) {
+                      @Qualifier("blacklistRedisTemplate") ReactiveRedisTemplate<String, String> blacklistRedisTemplate) {
         super(Config.class);
         this.jwtUtil = jwtUtil;
         this.blacklistRedisTemplate = blacklistRedisTemplate;

@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
+import org.springframework.data.redis.serializer.RedisSerializationContext;
+import org.springframework.data.redis.serializer.RedisSerializer;
 
 
 @Configuration
@@ -28,17 +30,13 @@ public class GatewayRedisConfig {
 
     @Bean("blacklistRedisTemplate")
     public ReactiveRedisTemplate<String, String> blacklistRedisTemplate(
-            @Qualifier("blacklistConnectionFactory")
-            LettuceConnectionFactory factory) {
+            @Qualifier("blacklistConnectionFactory") LettuceConnectionFactory factory) {
 
-        return new ReactiveRedisTemplate<>(
-                factory,
-              
-                org.springframework.data.redis.serializer.RedisSerializationContext
-                        .<String, String>newSerializationContext(
-                                org.springframework.data.redis.serializer.RedisSerializer.string())
-                        .value(org.springframework.data.redis.serializer.RedisSerializer.string())
-                        .build()
-        );
+        RedisSerializationContext<String, String> context =
+                RedisSerializationContext.<String, String>newSerializationContext(RedisSerializer.string())
+                        .value(RedisSerializer.string())
+                        .build();
+
+        return new ReactiveRedisTemplate<>(factory, context);
     }
 }
