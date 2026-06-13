@@ -48,10 +48,10 @@ spring:
                 redis-rate-limiter.replenishRate: 10
                 redis-rate-limiter.burstCapacity: 20
                 key-resolver: "#{@ipKeyResolver}"
-        - id: yugo-routing
+        - id: yugo-routing-journeys
           uri: lb://yugo-routing
           predicates:
-            - Path=/api/v1/routing/**
+            - Path=/api/v1/routing/journeys
           filters:
             - AuthFilter
             - name: RequestRateLimiter
@@ -59,6 +59,13 @@ spring:
                 redis-rate-limiter.replenishRate: 20
                 redis-rate-limiter.burstCapacity: 50
                 key-resolver: "#{@userKeyResolver}"
+        - id: yugo-routing-admin
+          uri: lb://yugo-routing
+          predicates:
+            - Path=/api/v1/routing/admin/**
+          filters:
+            - AuthFilter
+            - RoleFilter=ADMIN
         - id: yugo-admin-dashboard
           uri: lb://yugo-admin
           predicates:
@@ -221,6 +228,12 @@ spring:
           uri: lb://yugo-tracking
           predicates:
             - Path=/api/v1/tracking/buses/*/position
+        - id: yugo-tracking-ws
+          uri: lb:ws://yugo-tracking
+          predicates:
+            - Path=/ws/tracking/positions
+          filters:
+            - AuthFilter
         - id: yugo-tracking-auth
           uri: lb://yugo-tracking
           predicates:
