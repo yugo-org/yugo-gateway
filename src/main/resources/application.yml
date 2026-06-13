@@ -38,6 +38,12 @@ spring:
             allowedHeaders: "*"
             allowCredentials: true
       routes:
+        - id: api-docs-redirect
+          uri: http://localhost:8080
+          predicates:
+            - Path=/api-docs
+          filters:
+            - RedirectTo=302, /docs
         - id: yugo-auth-public
           uri: lb://yugo-auth
           predicates:
@@ -259,8 +265,10 @@ yugo:
 springdoc:
   api-docs:
     path: /v3/api-docs
+    enabled: true
   swagger-ui:
     path: /docs
+    enabled: true
 
 management:
   endpoints:
