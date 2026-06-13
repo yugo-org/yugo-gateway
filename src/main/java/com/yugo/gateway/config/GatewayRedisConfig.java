@@ -1,11 +1,13 @@
 package com.yugo.gateway.config;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.data.redis.core.ReactiveRedisTemplate;
+
 
 @Configuration
 public class GatewayRedisConfig {
@@ -25,9 +27,18 @@ public class GatewayRedisConfig {
     }
 
     @Bean("blacklistRedisTemplate")
-    ReactiveStringRedisTemplate blacklistRedisTemplate(
-            @org.springframework.beans.factory.annotation.Qualifier("blacklistConnectionFactory")
+    public ReactiveRedisTemplate<String, String> blacklistRedisTemplate(
+            @Qualifier("blacklistConnectionFactory")
             LettuceConnectionFactory factory) {
-        return new ReactiveStringRedisTemplate(factory);
+
+        return new ReactiveRedisTemplate<>(
+                factory,
+              
+                org.springframework.data.redis.serializer.RedisSerializationContext
+                        .<String, String>newSerializationContext(
+                                org.springframework.data.redis.serializer.RedisSerializer.string())
+                        .value(org.springframework.data.redis.serializer.RedisSerializer.string())
+                        .build()
+        );
     }
 }
