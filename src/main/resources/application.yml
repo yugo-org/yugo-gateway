@@ -13,17 +13,22 @@ spring:
     gateway:
       discovery:
         locator:
-          enabled: true
-          lower-case-service-id: true
+          enabled: false   # explicit routes only — auto-discovery bypasses all filters
+      httpclient:
+        connect-timeout: 5000     # 5s
+        response-timeout: 15s
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
+        - name: RequestSize
+          args:
+            maxSize: 10MB
       globalcors:
         cors-configurations:
           '[/**]':
             allowedOrigins:
               - "http://localhost:3000"
               - "http://localhost:5173"
-              - "${ALLOWED_ORIGIN:*}"
+              - "${ALLOWED_ORIGIN:http://localhost:3000}"
             allowedMethods:
               - GET
               - POST
@@ -185,12 +190,22 @@ spring:
             - Path=/api/v1/wallet/**
           filters:
             - AuthFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 30
+                redis-rate-limiter.burstCapacity: 60
+                key-resolver: "#{@userKeyResolver}"
         - id: yugo-trip
           uri: lb://yugo-trip
           predicates:
             - Path=/api/v1/trips/**
           filters:
             - AuthFilter
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                key-resolver: "#{@userKeyResolver}"
         - id: yugo-route-public
           uri: lb://yugo-route
           predicates:
@@ -238,7 +253,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,gateway
+        include: health,info
   endpoint:
     gateway:
-      enabled: true
+      enabled: false

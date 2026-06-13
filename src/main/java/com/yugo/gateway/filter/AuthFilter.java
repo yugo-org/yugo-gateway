@@ -1,9 +1,12 @@
 package com.yugo.gateway.filter;
 
 import com.yugo.gateway.util.JwtUtil;
+import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -14,11 +17,16 @@ import reactor.core.publisher.Mono;
 @Slf4j
 public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> {
 
-    private final JwtUtil jwtUtil;
+    private static final String BLACKLIST_PREFIX = "blacklist:";
 
-    public AuthFilter(JwtUtil jwtUtil) {
+    private final JwtUtil jwtUtil;
+    private final ReactiveStringRedisTemplate blacklistRedisTemplate;
+
+    public AuthFilter(JwtUtil jwtUtil,
+                      @Qualifier("blacklistRedisTemplate") ReactiveStringRedisTemplate blacklistRedisTemplate) {
         super(Config.class);
         this.jwtUtil = jwtUtil;
+        this.blacklistRedisTemplate = blacklistRedisTemplate;
     }
 
     @Override
@@ -34,33 +42,41 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
 
             String token = authHeader.substring(7);
 
+            Claims claims;
             try {
-                if (!jwtUtil.isTokenValid(token)) {
-                    return unauthorized(exchange, "Token expired or invalid");
-                }
-
-                String userId   = jwtUtil.extractUserId(token);
-                String userRole = jwtUtil.extractRole(token);
-
-                // Forward user identity to downstream services as headers
-                // Downstream services trust these headers (they are internal only)
-                ServerWebExchange mutatedExchange = exchange.mutate()
-                        .request(r -> r.headers(headers -> {
-                            headers.set("X-User-Id",   userId);
-                            headers.set("X-User-Role", userRole);
-                            // Remove the original Authorization header from internal calls
-                            // Internal services should use X-User-Id, not re-validate JWT
-                            headers.remove(HttpHeaders.AUTHORIZATION);
-                        }))
-                        .build();
-
-                return chain.filter(mutatedExchange);
-
+                claims = jwtUtil.extractClaims(token);
             } catch (Exception e) {
                 log.warn("JWT validation failed: {}", e.getMessage());
-                return unauthorized(exchange, "Token validation failed");
+                return unauthorized(exchange, "Token expired or invalid");
             }
+
+            String userId   = claims.getSubject();
+            String userRole = claims.get("role", String.class);
+
+            return blacklistRedisTemplate.hasKey(BLACKLIST_PREFIX + token)
+                    .defaultIfEmpty(false)
+                    .flatMap(isBlacklisted -> {
+                        if (isBlacklisted) {
+                            return unauthorized(exchange, "Token has been revoked");
+                        }
+                        return chain.filter(mutate(exchange, userId, userRole));
+                    })
+                    .onErrorResume(ex -> {
+                        // Redis unavailable — fail-open, same policy as yugo-auth
+                        log.warn("Redis blacklist check failed, allowing through: {}", ex.getMessage());
+                        return chain.filter(mutate(exchange, userId, userRole));
+                    });
         };
+    }
+
+    private ServerWebExchange mutate(ServerWebExchange exchange, String userId, String userRole) {
+        return exchange.mutate()
+                .request(r -> r.headers(headers -> {
+                    headers.set("X-User-Id",   userId);
+                    headers.set("X-User-Role", userRole);
+                    headers.remove(HttpHeaders.AUTHORIZATION);
+                }))
+                .build();
     }
 
     private Mono<Void> unauthorized(ServerWebExchange exchange, String message) {
@@ -69,8 +85,5 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
         return exchange.getResponse().setComplete();
     }
 
-    public static class Config {
-        // Config class required by AbstractGatewayFilterFactory
-        // Add configurable properties here if needed
-    }
+    public static class Config {}
 }

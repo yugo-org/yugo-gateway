@@ -19,7 +19,8 @@ public class SecurityConfig {
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers(HttpMethod.GET, "/public/ping", "/", "/docs", "/docs/**", "/api-docs", "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                        .pathMatchers("/actuator", "/actuator/**").permitAll()
+                        .pathMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .pathMatchers("/actuator/**").denyAll()
                         .pathMatchers("/api/v1/auth/**").permitAll()
                         .anyExchange().permitAll()
                 )
