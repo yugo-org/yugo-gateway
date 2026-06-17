@@ -11,241 +11,428 @@ spring:
       database: 5
   cloud:
     gateway:
-      discovery:
-        locator:
-          enabled: false   # explicit routes only — auto-discovery bypasses all filters
-      httpclient:
-        connect-timeout: 5000     # 5s
-        response-timeout: 15s
-      default-filters:
-        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
-        - name: RequestSize
-          args:
-            maxSize: 10MB
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOrigins:
-              - "http://localhost:3000"
-              - "http://localhost:5173"
-              - "${ALLOWED_ORIGIN:http://localhost:3000}"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - DELETE
-              - OPTIONS
-            allowedHeaders: "*"
-            allowCredentials: true
-      routes:
-        - id: api-docs-redirect
-          uri: http://localhost:8080
-          predicates:
-            - Path=/api-docs
-          filters:
-            - RedirectTo=302, /docs
-        - id: yugo-auth-public
-          uri: lb://yugo-auth
-          predicates:
-            - Path=/api/v1/auth/**
-          filters:
-            - name: RequestRateLimiter
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          httpclient:
+            connect-timeout: 5000
+            response-timeout: 15s
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
+            - name: RequestSize
               args:
-                redis-rate-limiter.replenishRate: 10
-                redis-rate-limiter.burstCapacity: 20
-                key-resolver: "#{@ipKeyResolver}"
-        - id: yugo-routing-journeys
-          uri: lb://yugo-routing
-          predicates:
-            - Path=/api/v1/routing/journeys
-          filters:
-            - AuthFilter
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 20
-                redis-rate-limiter.burstCapacity: 50
-                key-resolver: "#{@userKeyResolver}"
-        - id: yugo-routing-admin
-          uri: lb://yugo-routing
-          predicates:
-            - Path=/api/v1/routing/admin/**
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-        - id: yugo-admin-dashboard
-          uri: lb://yugo-admin
-          predicates:
-            - Path=/api/admin,/api/admin/dashboard
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-        - id: yugo-admin-auth-register
-          uri: lb://yugo-auth
-          predicates:
-            - Path=/api/admin/users
-            - Method=POST
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - SetPath=/api/auth/register
-        - id: yugo-admin-auth-users
-          uri: lb://yugo-auth
-          predicates:
-            - Path=/api/admin/users,/api/admin/users/**
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/users/?(?<segment>.*), /api/users/$\{segment}
-        - id: yugo-admin-auth-verification
-          uri: lb://yugo-auth
-          predicates:
-            - Path=/api/admin/verification/**
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/verification/?(?<segment>.*), /api/verification/$\{segment}
-        - id: yugo-admin-wallet
-          uri: lb://yugo-wallet
-          predicates:
-            - Path=/api/admin/wallets/**,/api/admin/wallets
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/wallets/?(?<segment>.*), /api/wallets/$\{segment}
-        - id: yugo-admin-trip
-          uri: lb://yugo-trip
-          predicates:
-            - Path=/api/admin/trips/**,/api/admin/trips
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/trips/?(?<segment>.*), /api/trips/$\{segment}
-        - id: yugo-admin-vehicle-trips-active
-          uri: lb://yugo-trip
-          predicates:
-            - Path=/api/admin/vehicles/trips/active
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - SetPath=/api/vehicle-trips/active
-        - id: yugo-admin-vehicle-trips
-          uri: lb://yugo-trip
-          predicates:
-            - Path=/api/admin/vehicles/trips/**
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/vehicles/trips/?(?<segment>.*), /api/vehicle-trips/$\{segment}
-        - id: yugo-admin-vehicles
-          uri: lb://yugo-trip
-          predicates:
-            - Path=/api/admin/vehicles/**,/api/admin/vehicles
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/vehicles/?(?<segment>.*), /api/vehicles/$\{segment}
-        - id: yugo-admin-routes
-          uri: lb://yugo-route
-          predicates:
-            - Path=/api/admin/routes/**,/api/admin/routes
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/routes/?(?<segment>.*), /api/routes/$\{segment}
-        - id: yugo-admin-stops
-          uri: lb://yugo-route
-          predicates:
-            - Path=/api/admin/stops/**,/api/admin/stops
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/stops/?(?<segment>.*), /api/stops/$\{segment}
-        - id: yugo-admin-import
-          uri: lb://yugo-route
-          predicates:
-            - Path=/api/admin/import/**
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/import/?(?<segment>.*), /api/import/$\{segment}
-        - id: yugo-admin-token-device-get
-          uri: lb://yugo-token
-          predicates:
-            - Path=/api/admin/devices/*
-            - Method=GET
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/devices/(?<deviceId>[^/]+), /api/devices/device/$\{deviceId}
-        - id: yugo-admin-token-devices
-          uri: lb://yugo-token
-          predicates:
-            - Path=/api/admin/devices/**,/api/admin/devices
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/devices/?(?<segment>.*), /api/devices/$\{segment}
-        - id: yugo-admin-token
-          uri: lb://yugo-token
-          predicates:
-            - Path=/api/admin/token/**,/api/admin/token
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-            - RewritePath=/api/admin/token/?(?<segment>.*), /api/token/$\{segment}
-        - id: yugo-wallet-webhook
-          uri: lb://yugo-wallet
-          predicates:
-            - Path=/api/webhook/**
-        - id: yugo-wallet
-          uri: lb://yugo-wallet
-          predicates:
-            - Path=/api/v1/wallet/**
-          filters:
-            - AuthFilter
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 30
-                redis-rate-limiter.burstCapacity: 60
-                key-resolver: "#{@userKeyResolver}"
-        - id: yugo-trip
-          uri: lb://yugo-trip
-          predicates:
-            - Path=/api/v1/trips/**
-          filters:
-            - AuthFilter
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 20
-                redis-rate-limiter.burstCapacity: 40
-                key-resolver: "#{@userKeyResolver}"
-        - id: yugo-route-public
-          uri: lb://yugo-route
-          predicates:
-            - Path=/api/v1/routes/public/**
-        - id: yugo-route-admin
-          uri: lb://yugo-route
-          predicates:
-            - Path=/api/v1/routes/**
-          filters:
-            - AuthFilter
-            - RoleFilter=ADMIN
-        - id: yugo-tracking-public
-          uri: lb://yugo-tracking
-          predicates:
-            - Path=/api/v1/tracking/buses/*/positions
-        - id: yugo-tracking-ws
-          uri: lb:ws://yugo-tracking
-          predicates:
-            - Path=/ws/tracking/positions
-          filters:
-            - AuthFilter
-        - id: yugo-tracking-auth
-          uri: lb://yugo-tracking
-          predicates:
-            - Path=/api/v1/tracking/**
-          filters:
-            - AuthFilter
+                maxSize: 10MB
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOriginPatterns:
+                  - "http://localhost:3000"
+                  - "http://localhost:5173"
+                  - "${ALLOWED_ORIGIN:http://localhost:3000}"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - Authorization
+                  - Content-Type
+                  - X-Requested-With
+                allowCredentials: true
+          routes:
+
+            # ─────────────────────────────────────────────
+            # API DOCS AGGREGATION (no auth)
+            # ─────────────────────────────────────────────
+            - id: api-docs-auth
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/v3/api-docs/auth
+              filters:
+                - RewritePath=/v3/api-docs/auth, /v3/api-docs
+
+            - id: api-docs-trips
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/v3/api-docs/trips
+              filters:
+                - RewritePath=/v3/api-docs/trips, /v3/api-docs
+
+            - id: api-docs-wallet
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/v3/api-docs/wallet
+              filters:
+                - RewritePath=/v3/api-docs/wallet, /v3/api-docs
+
+            - id: api-docs-routes
+              uri: lb://yugo-route
+              predicates:
+                - Path=/v3/api-docs/routes
+              filters:
+                - RewritePath=/v3/api-docs/routes, /v3/api-docs
+
+            - id: api-docs-routing
+              uri: lb://yugo-routing
+              predicates:
+                - Path=/v3/api-docs/routing
+              filters:
+                - RewritePath=/v3/api-docs/routing, /v3/api-docs
+
+            - id: api-docs-tracking
+              uri: lb://yugo-tracking
+              predicates:
+                - Path=/v3/api-docs/tracking
+              filters:
+                - RewritePath=/v3/api-docs/tracking, /v3/api-docs
+
+            # ─────────────────────────────────────────────
+            # AUTH — public (no token needed)
+            # ─────────────────────────────────────────────
+            - id: auth-public
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/v1/auth/login, /api/v1/auth/register, /api/v1/auth/refresh-token
+              filters:
+                - RewritePath=/api/v1/auth/(?<seg>.*), /api/auth/${seg}
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+                    key-resolver: "#{@ipKeyResolver}"
+
+            - id: auth-otp
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/v1/auth/otp/**
+              filters:
+                - RewritePath=/api/v1/auth/(?<seg>.*), /api/auth/${seg}
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    key-resolver: "#{@ipKeyResolver}"
+
+            # AUTH — authenticated (token required)
+            - id: auth-me
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/v1/auth/me, /api/v1/auth/logout
+              filters:
+                - AuthFilter
+                - RewritePath=/api/v1/auth/(?<seg>.*), /api/auth/${seg}
+
+            # ─────────────────────────────────────────────
+            # VERIFICATION — passenger KYC
+            # ─────────────────────────────────────────────
+            - id: verification-user
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/v1/verification/**
+              filters:
+                - AuthFilter
+                - RewritePath=/api/v1/verification/(?<seg>.*), /api/verification/${seg}
+
+            # ─────────────────────────────────────────────
+            # TRIPS — passenger
+            # ─────────────────────────────────────────────
+            - id: trips-passenger
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/trips/start, /api/v1/trips/active, /api/v1/trips/user
+              filters:
+                - AuthFilter
+                - RewritePath=/api/v1/trips/(?<seg>.*), /api/trips/${seg}
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    key-resolver: "#{@userKeyResolver}"
+
+            - id: trips-end
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/trips/{id}/end
+              filters:
+                - AuthFilter
+                - RewritePath=/api/v1/trips/(?<seg>.*), /api/trips/${seg}
+
+            # ─────────────────────────────────────────────
+            # VEHICLE TRIPS — operator (bus route start/end)
+            # ─────────────────────────────────────────────
+            - id: vehicle-trips-operator
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/vehicle-trips/start, /api/v1/vehicle-trips/end
+              filters:
+                - AuthFilter
+                - RewritePath=/api/v1/vehicle-trips/(?<seg>.*), /api/vehicle-trips/${seg}
+
+            - id: vehicle-trips-active
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/vehicle-trips/{vehicleId}/active
+              filters:
+                - AuthFilter
+                - RewritePath=/api/v1/vehicle-trips/(?<seg>.*), /api/vehicle-trips/${seg}
+
+            # ─────────────────────────────────────────────
+            # WALLET — passenger
+            # ─────────────────────────────────────────────
+            - id: wallet-passenger
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/v1/wallet/balance, /api/v1/wallet/topup, /api/v1/wallet/transactions
+              filters:
+                - AuthFilter
+                - RewritePath=/api/v1/wallet/transactions, /api/wallets/transactions/user
+                - RewritePath=/api/v1/wallet/(?<seg>.*), /api/wallets/${seg}
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 30
+                    redis-rate-limiter.burstCapacity: 60
+                    key-resolver: "#{@userKeyResolver}"
+
+            # ─────────────────────────────────────────────
+            # ROUTES & STOPS — public read
+            # ─────────────────────────────────────────────
+            - id: routes-public
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/v1/routes, /api/v1/routes/**
+                - Method=GET
+              filters:
+                - RewritePath=/api/v1/routes/(?<seg>.*), /api/routes/${seg}
+                - RewritePath=/api/v1/routes, /api/routes
+
+            - id: stops-public
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/v1/stops, /api/v1/stops/**
+                - Method=GET
+              filters:
+                - RewritePath=/api/v1/stops/(?<seg>.*), /api/stops/${seg}
+                - RewritePath=/api/v1/stops, /api/stops
+
+            - id: fares-public
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/v1/fares/calculate
+                - Method=GET
+              filters:
+                - RewritePath=/api/v1/fares/(?<seg>.*), /api/fares/${seg}
+
+            # ─────────────────────────────────────────────
+            # ROUTING — journey planner
+            # ─────────────────────────────────────────────
+            - id: routing-journeys
+              uri: lb://yugo-routing
+              predicates:
+                - Path=/api/v1/routing/journeys
+                - Method=POST
+              filters:
+                - AuthFilter
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 50
+                    key-resolver: "#{@userKeyResolver}"
+
+            - id: routing-admin
+              uri: lb://yugo-routing
+              predicates:
+                - Path=/api/v1/routing/admin/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+
+            # ─────────────────────────────────────────────
+            # TRACKING — public bus positions
+            # ─────────────────────────────────────────────
+            - id: tracking-bus-positions
+              uri: lb://yugo-tracking
+              predicates:
+                - Path=/api/v1/tracking/buses/{busId}/positions
+                - Method=GET
+
+            - id: tracking-ws
+              uri: lb:ws://yugo-tracking
+              predicates:
+                - Path=/ws/tracking/positions
+              filters:
+                - AuthFilter
+
+            - id: tracking-authenticated
+              uri: lb://yugo-tracking
+              predicates:
+                - Path=/api/v1/tracking/**
+              filters:
+                - AuthFilter
+
+            # ─────────────────────────────────────────────
+            # WEBHOOK — public payment callbacks
+            # ─────────────────────────────────────────────
+            - id: webhook
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/webhook/**
+
+            # ─────────────────────────────────────────────
+            # ADMIN — auth/users
+            # ─────────────────────────────────────────────
+            - id: admin-users
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/admin/users, /api/admin/users/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/users/(?<seg>.*), /api/users/${seg}
+                - RewritePath=/api/admin/users, /api/users
+
+            - id: admin-register
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/admin/auth/register
+                - Method=POST
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - SetPath=/api/auth/register
+
+            # ADMIN — verification
+            - id: admin-verification
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/admin/verification, /api/admin/verification/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/verification/(?<seg>.*), /api/verification/${seg}
+                - RewritePath=/api/admin/verification, /api/verification
+
+            # ADMIN — routes management
+            - id: admin-routes
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/admin/routes, /api/admin/routes/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/routes/(?<seg>.*), /api/routes/${seg}
+                - RewritePath=/api/admin/routes, /api/routes
+
+            # ADMIN — stops management
+            - id: admin-stops
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/admin/stops, /api/admin/stops/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/stops/(?<seg>.*), /api/stops/${seg}
+                - RewritePath=/api/admin/stops, /api/stops
+
+            # ADMIN — import
+            - id: admin-import
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/admin/import/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/import/(?<seg>.*), /api/import/${seg}
+
+            # ADMIN — fares management
+            - id: admin-fares
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/admin/fares, /api/admin/fares/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/fares/(?<seg>.*), /api/fares/${seg}
+                - RewritePath=/api/admin/fares, /api/fares
+
+            # ADMIN — vehicles
+            - id: admin-vehicles
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/admin/vehicles, /api/admin/vehicles/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/vehicles/(?<seg>.*), /api/vehicles/${seg}
+                - RewritePath=/api/admin/vehicles, /api/vehicles
+
+            # ADMIN — trips
+            - id: admin-trips
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/admin/trips, /api/admin/trips/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/trips/(?<seg>.*), /api/trips/${seg}
+                - RewritePath=/api/admin/trips, /api/trips
+
+            # ADMIN — vehicle trips
+            - id: admin-vehicle-trips
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/admin/vehicle-trips, /api/admin/vehicle-trips/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/vehicle-trips/(?<seg>.*), /api/vehicle-trips/${seg}
+                - RewritePath=/api/admin/vehicle-trips, /api/vehicle-trips
+
+            # ADMIN — operator shifts
+            - id: admin-operator-shifts
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/admin/operator-shifts, /api/admin/operator-shifts/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/operator-shifts/(?<seg>.*), /api/operator-shifts/${seg}
+                - RewritePath=/api/admin/operator-shifts, /api/operator-shifts
+
+            # ADMIN — operator assignments
+            - id: admin-operator-assignments
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/admin/operator-assignments, /api/admin/operator-assignments/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/operator-assignments/(?<seg>.*), /api/operator-assignments/${seg}
+                - RewritePath=/api/admin/operator-assignments, /api/operator-assignments
+
+            # ADMIN — wallets
+            - id: admin-wallets
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/admin/wallets, /api/admin/wallets/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/wallets/(?<seg>.*), /api/wallets/${seg}
+                - RewritePath=/api/admin/wallets, /api/wallets
+
+            # ADMIN — tracking (assign bus, clear state)
+            - id: admin-tracking
+              uri: lb://yugo-tracking
+              predicates:
+                - Path=/api/admin/tracking/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+                - RewritePath=/api/admin/tracking/(?<seg>.*), /api/v1/tracking/admin/${seg}
 
 eureka:
   client:
@@ -269,6 +456,19 @@ springdoc:
   swagger-ui:
     path: /docs
     enabled: true
+    urls:
+      - name: auth
+        url: /v3/api-docs/auth
+      - name: trips
+        url: /v3/api-docs/trips
+      - name: wallet
+        url: /v3/api-docs/wallet
+      - name: routes
+        url: /v3/api-docs/routes
+      - name: routing
+        url: /v3/api-docs/routing
+      - name: tracking
+        url: /v3/api-docs/tracking
 
 management:
   endpoints:
@@ -276,5 +476,5 @@ management:
       exposure:
         include: health,info
   endpoint:
-    gateway:
-      enabled: false
+    health:
+      show-details: when-authorized
