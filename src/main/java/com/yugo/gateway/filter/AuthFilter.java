@@ -75,7 +75,6 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
                 .request(r -> r.headers(headers -> {
                     headers.set("X-User-Id",   userId);
                     headers.set("X-User-Role", userRole);
-                    headers.remove(HttpHeaders.AUTHORIZATION);
                 }))
                 .build();
     }
