@@ -98,7 +98,6 @@ spring:
               predicates:
                 - Path=/api/v1/auth/login, /api/v1/auth/register, /api/v1/auth/refresh
               filters:
-                - RewritePath=/api/v1/auth/(?<seg>.*), /api/auth/${seg}
                 - name: RequestRateLimiter
                   args:
                     redis-rate-limiter.replenishRate: 10
@@ -110,20 +109,16 @@ spring:
               predicates:
                 - Path=/api/v1/auth/otp/**
               filters:
-                - RewritePath=/api/v1/auth/(?<seg>.*), /api/auth/${seg}
                 - name: RequestRateLimiter
                   args:
                     redis-rate-limiter.replenishRate: 5
                     redis-rate-limiter.burstCapacity: 10
                     key-resolver: "#{@ipKeyResolver}"
 
-            # AUTH — authenticated (token required, Authorization header passed through for /me and /logout)
             - id: auth-me
               uri: lb://yugo-auth
               predicates:
                 - Path=/api/v1/auth/me, /api/v1/auth/logout
-              filters:
-                - RewritePath=/api/v1/auth/(?<seg>.*), /api/auth/${seg}
 
             # ─────────────────────────────────────────────
             # VERIFICATION — passenger KYC
@@ -134,7 +129,6 @@ spring:
                 - Path=/api/v1/verification/**
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/verification/(?<seg>.*), /api/verification/${seg}
 
             # ─────────────────────────────────────────────
             # TRIPS — passenger
@@ -145,7 +139,6 @@ spring:
                 - Path=/api/v1/trips/start, /api/v1/trips/active, /api/v1/trips/user
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/trips/(?<seg>.*), /api/trips/${seg}
                 - name: RequestRateLimiter
                   args:
                     redis-rate-limiter.replenishRate: 20
@@ -158,7 +151,6 @@ spring:
                 - Path=/api/v1/trips/{id}/end
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/trips/(?<seg>.*), /api/trips/${seg}
 
             # ─────────────────────────────────────────────
             # VEHICLE TRIPS — operator (bus route start/end)
@@ -169,7 +161,6 @@ spring:
                 - Path=/api/v1/vehicle-trips/start, /api/v1/vehicle-trips/end
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/vehicle-trips/(?<seg>.*), /api/vehicle-trips/${seg}
 
             - id: vehicle-trips-active
               uri: lb://yugo-trip
@@ -177,7 +168,6 @@ spring:
                 - Path=/api/v1/vehicle-trips/{vehicleId}/active
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/vehicle-trips/(?<seg>.*), /api/vehicle-trips/${seg}
 
             # ─────────────────────────────────────────────
             # WALLET — passenger
@@ -185,11 +175,9 @@ spring:
             - id: wallet-passenger
               uri: lb://yugo-wallet
               predicates:
-                - Path=/api/v1/wallet/balance, /api/v1/wallet/topup, /api/v1/wallet/transactions
+                - Path=/api/v1/wallets/balance, /api/v1/wallets/topup, /api/v1/wallets/transactions/user
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/wallet/transactions, /api/wallets/transactions/user
-                - RewritePath=/api/v1/wallet/(?<seg>.*), /api/wallets/${seg}
                 - name: RequestRateLimiter
                   args:
                     redis-rate-limiter.replenishRate: 30
@@ -204,26 +192,18 @@ spring:
               predicates:
                 - Path=/api/v1/routes, /api/v1/routes/**
                 - Method=GET
-              filters:
-                - RewritePath=/api/v1/routes/(?<seg>.*), /api/routes/${seg}
-                - RewritePath=/api/v1/routes, /api/routes
 
             - id: stops-public
               uri: lb://yugo-route
               predicates:
                 - Path=/api/v1/stops, /api/v1/stops/**
                 - Method=GET
-              filters:
-                - RewritePath=/api/v1/stops/(?<seg>.*), /api/stops/${seg}
-                - RewritePath=/api/v1/stops, /api/stops
 
             - id: fares-public
               uri: lb://yugo-route
               predicates:
                 - Path=/api/v1/fares/calculate
                 - Method=GET
-              filters:
-                - RewritePath=/api/v1/fares/(?<seg>.*), /api/fares/${seg}
 
             # ─────────────────────────────────────────────
             # ROUTING — journey planner
@@ -235,7 +215,6 @@ spring:
                 - Method=POST
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/routing/(?<seg>.*), /api/routing/${seg}
                 - name: RequestRateLimiter
                   args:
                     redis-rate-limiter.replenishRate: 20
@@ -249,7 +228,6 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/v1/routing/(?<seg>.*), /api/routing/${seg}
 
             # ─────────────────────────────────────────────
             # TRACKING — public bus positions
@@ -259,8 +237,6 @@ spring:
               predicates:
                 - Path=/api/v1/tracking/buses/{busId}/positions
                 - Method=GET
-              filters:
-                - RewritePath=/api/v1/tracking/(?<seg>.*), /api/tracking/${seg}
 
             - id: tracking-ws
               uri: lb:ws://yugo-tracking
@@ -275,7 +251,6 @@ spring:
                 - Path=/api/v1/tracking/**
               filters:
                 - AuthFilter
-                - RewritePath=/api/v1/tracking/(?<seg>.*), /api/tracking/${seg}
 
             # ─────────────────────────────────────────────
             # WEBHOOK — public payment callbacks
@@ -283,7 +258,7 @@ spring:
             - id: webhook
               uri: lb://yugo-wallet
               predicates:
-                - Path=/api/webhook/**
+                - Path=/api/v1/webhook/**
 
             # ─────────────────────────────────────────────
             # ADMIN — auth/users
@@ -295,8 +270,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/users/(?<seg>.*), /api/users/${seg}
-                - RewritePath=/api/admin/users, /api/users
+                - RewritePath=/api/admin/users/(?<seg>.*), /api/v1/users/${seg}
+                - RewritePath=/api/admin/users, /api/v1/users
 
             - id: admin-register
               uri: lb://yugo-auth
@@ -306,7 +281,7 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - SetPath=/api/auth/register
+                - SetPath=/api/v1/auth/register
 
             # ADMIN — verification
             - id: admin-verification
@@ -316,8 +291,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/verification/(?<seg>.*), /api/verification/${seg}
-                - RewritePath=/api/admin/verification, /api/verification
+                - RewritePath=/api/admin/verification/(?<seg>.*), /api/v1/verification/${seg}
+                - RewritePath=/api/admin/verification, /api/v1/verification
 
             # ADMIN — routes management
             - id: admin-routes
@@ -327,8 +302,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/routes/(?<seg>.*), /api/routes/${seg}
-                - RewritePath=/api/admin/routes, /api/routes
+                - RewritePath=/api/admin/routes/(?<seg>.*), /api/v1/routes/${seg}
+                - RewritePath=/api/admin/routes, /api/v1/routes
 
             # ADMIN — stops management
             - id: admin-stops
@@ -338,8 +313,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/stops/(?<seg>.*), /api/stops/${seg}
-                - RewritePath=/api/admin/stops, /api/stops
+                - RewritePath=/api/admin/stops/(?<seg>.*), /api/v1/stops/${seg}
+                - RewritePath=/api/admin/stops, /api/v1/stops
 
             # ADMIN — import
             - id: admin-import
@@ -349,7 +324,7 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/import/(?<seg>.*), /api/import/${seg}
+                - RewritePath=/api/admin/import/(?<seg>.*), /api/v1/import/${seg}
 
             # ADMIN — fares management
             - id: admin-fares
@@ -359,8 +334,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/fares/(?<seg>.*), /api/fares/${seg}
-                - RewritePath=/api/admin/fares, /api/fares
+                - RewritePath=/api/admin/fares/(?<seg>.*), /api/v1/fares/${seg}
+                - RewritePath=/api/admin/fares, /api/v1/fares
 
             # ADMIN — vehicles
             - id: admin-vehicles
@@ -370,8 +345,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/vehicles/(?<seg>.*), /api/vehicles/${seg}
-                - RewritePath=/api/admin/vehicles, /api/vehicles
+                - RewritePath=/api/admin/vehicles/(?<seg>.*), /api/v1/vehicles/${seg}
+                - RewritePath=/api/admin/vehicles, /api/v1/vehicles
 
             # ADMIN — trips
             - id: admin-trips
@@ -381,8 +356,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/trips/(?<seg>.*), /api/trips/${seg}
-                - RewritePath=/api/admin/trips, /api/trips
+                - RewritePath=/api/admin/trips/(?<seg>.*), /api/v1/trips/${seg}
+                - RewritePath=/api/admin/trips, /api/v1/trips
 
             # ADMIN — vehicle trips
             - id: admin-vehicle-trips
@@ -392,8 +367,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/vehicle-trips/(?<seg>.*), /api/vehicle-trips/${seg}
-                - RewritePath=/api/admin/vehicle-trips, /api/vehicle-trips
+                - RewritePath=/api/admin/vehicle-trips/(?<seg>.*), /api/v1/vehicle-trips/${seg}
+                - RewritePath=/api/admin/vehicle-trips, /api/v1/vehicle-trips
 
             # ADMIN — operator shifts
             - id: admin-operator-shifts
@@ -403,8 +378,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/operator-shifts/(?<seg>.*), /api/operator-shifts/${seg}
-                - RewritePath=/api/admin/operator-shifts, /api/operator-shifts
+                - RewritePath=/api/admin/operator-shifts/(?<seg>.*), /api/v1/operator-shifts/${seg}
+                - RewritePath=/api/admin/operator-shifts, /api/v1/operator-shifts
 
             # ADMIN — operator assignments
             - id: admin-operator-assignments
@@ -414,8 +389,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/operator-assignments/(?<seg>.*), /api/operator-assignments/${seg}
-                - RewritePath=/api/admin/operator-assignments, /api/operator-assignments
+                - RewritePath=/api/admin/operator-assignments/(?<seg>.*), /api/v1/operator-assignments/${seg}
+                - RewritePath=/api/admin/operator-assignments, /api/v1/operator-assignments
 
             # ADMIN — wallets
             - id: admin-wallets
@@ -425,8 +400,8 @@ spring:
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/wallets/(?<seg>.*), /api/wallets/${seg}
-                - RewritePath=/api/admin/wallets, /api/wallets
+                - RewritePath=/api/admin/wallets/(?<seg>.*), /api/v1/wallets/${seg}
+                - RewritePath=/api/admin/wallets, /api/v1/wallets
 
             # ADMIN — tracking (assign bus, clear state)
             - id: admin-tracking
