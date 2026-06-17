@@ -90,6 +90,13 @@ spring:
               filters:
                 - RewritePath=/v3/api-docs/tracking, /v3/api-docs
 
+            - id: api-docs-admin
+              uri: lb://yugo-admin
+              predicates:
+                - Path=/v3/api-docs/admin
+              filters:
+                - RewritePath=/v3/api-docs/admin, /v3/api-docs
+
             # ─────────────────────────────────────────────
             # AUTH — public (no token needed)
             # ─────────────────────────────────────────────
@@ -261,157 +268,15 @@ spring:
                 - Path=/api/v1/webhook/**
 
             # ─────────────────────────────────────────────
-            # ADMIN — auth/users
+            # YUGO-ADMIN — dashboard aggregation
             # ─────────────────────────────────────────────
-            - id: admin-users
-              uri: lb://yugo-auth
+            - id: admin-dashboard
+              uri: lb://yugo-admin
               predicates:
-                - Path=/api/admin/users, /api/admin/users/**
+                - Path=/api/v1/admin/**
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
-                - RewritePath=/api/admin/users/(?<seg>.*), /api/v1/users/${seg}
-                - RewritePath=/api/admin/users, /api/v1/users
-
-            - id: admin-register
-              uri: lb://yugo-auth
-              predicates:
-                - Path=/api/admin/auth/register
-                - Method=POST
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - SetPath=/api/v1/auth/register
-
-            # ADMIN — verification
-            - id: admin-verification
-              uri: lb://yugo-auth
-              predicates:
-                - Path=/api/admin/verification, /api/admin/verification/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/verification/(?<seg>.*), /api/v1/verification/${seg}
-                - RewritePath=/api/admin/verification, /api/v1/verification
-
-            # ADMIN — routes management
-            - id: admin-routes
-              uri: lb://yugo-route
-              predicates:
-                - Path=/api/admin/routes, /api/admin/routes/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/routes/(?<seg>.*), /api/v1/routes/${seg}
-                - RewritePath=/api/admin/routes, /api/v1/routes
-
-            # ADMIN — stops management
-            - id: admin-stops
-              uri: lb://yugo-route
-              predicates:
-                - Path=/api/admin/stops, /api/admin/stops/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/stops/(?<seg>.*), /api/v1/stops/${seg}
-                - RewritePath=/api/admin/stops, /api/v1/stops
-
-            # ADMIN — import
-            - id: admin-import
-              uri: lb://yugo-route
-              predicates:
-                - Path=/api/admin/import/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/import/(?<seg>.*), /api/v1/import/${seg}
-
-            # ADMIN — fares management
-            - id: admin-fares
-              uri: lb://yugo-route
-              predicates:
-                - Path=/api/admin/fares, /api/admin/fares/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/fares/(?<seg>.*), /api/v1/fares/${seg}
-                - RewritePath=/api/admin/fares, /api/v1/fares
-
-            # ADMIN — vehicles
-            - id: admin-vehicles
-              uri: lb://yugo-trip
-              predicates:
-                - Path=/api/admin/vehicles, /api/admin/vehicles/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/vehicles/(?<seg>.*), /api/v1/vehicles/${seg}
-                - RewritePath=/api/admin/vehicles, /api/v1/vehicles
-
-            # ADMIN — trips
-            - id: admin-trips
-              uri: lb://yugo-trip
-              predicates:
-                - Path=/api/admin/trips, /api/admin/trips/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/trips/(?<seg>.*), /api/v1/trips/${seg}
-                - RewritePath=/api/admin/trips, /api/v1/trips
-
-            # ADMIN — vehicle trips
-            - id: admin-vehicle-trips
-              uri: lb://yugo-trip
-              predicates:
-                - Path=/api/admin/vehicle-trips, /api/admin/vehicle-trips/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/vehicle-trips/(?<seg>.*), /api/v1/vehicle-trips/${seg}
-                - RewritePath=/api/admin/vehicle-trips, /api/v1/vehicle-trips
-
-            # ADMIN — operator shifts
-            - id: admin-operator-shifts
-              uri: lb://yugo-trip
-              predicates:
-                - Path=/api/admin/operator-shifts, /api/admin/operator-shifts/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/operator-shifts/(?<seg>.*), /api/v1/operator-shifts/${seg}
-                - RewritePath=/api/admin/operator-shifts, /api/v1/operator-shifts
-
-            # ADMIN — operator assignments
-            - id: admin-operator-assignments
-              uri: lb://yugo-trip
-              predicates:
-                - Path=/api/admin/operator-assignments, /api/admin/operator-assignments/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/operator-assignments/(?<seg>.*), /api/v1/operator-assignments/${seg}
-                - RewritePath=/api/admin/operator-assignments, /api/v1/operator-assignments
-
-            # ADMIN — wallets
-            - id: admin-wallets
-              uri: lb://yugo-wallet
-              predicates:
-                - Path=/api/admin/wallets, /api/admin/wallets/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/wallets/(?<seg>.*), /api/v1/wallets/${seg}
-                - RewritePath=/api/admin/wallets, /api/v1/wallets
-
-            # ADMIN — tracking (assign bus, clear state)
-            - id: admin-tracking
-              uri: lb://yugo-tracking
-              predicates:
-                - Path=/api/admin/tracking/**
-              filters:
-                - AuthFilter
-                - RoleFilter=ADMIN
-                - RewritePath=/api/admin/tracking/(?<seg>.*), /api/v1/tracking/admin/${seg}
 
 eureka:
   client:
@@ -448,6 +313,8 @@ springdoc:
         url: /v3/api-docs/routing
       - name: tracking
         url: /v3/api-docs/tracking
+      - name: admin
+        url: /v3/api-docs/admin
 
 management:
   endpoints:
