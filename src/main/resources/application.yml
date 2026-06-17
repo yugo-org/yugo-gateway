@@ -117,13 +117,12 @@ spring:
                     redis-rate-limiter.burstCapacity: 10
                     key-resolver: "#{@ipKeyResolver}"
 
-            # AUTH — authenticated (token required)
+            # AUTH — authenticated (token required, Authorization header passed through for /me and /logout)
             - id: auth-me
               uri: lb://yugo-auth
               predicates:
                 - Path=/api/v1/auth/me, /api/v1/auth/logout
               filters:
-                - AuthFilter
                 - RewritePath=/api/v1/auth/(?<seg>.*), /api/auth/${seg}
 
             # ─────────────────────────────────────────────
