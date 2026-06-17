@@ -95,7 +95,7 @@ spring:
               predicates:
                 - Path=/v3/api-docs/admin
               filters:
-                - RewritePath=/v3/api-docs/admin, /v3/api-docs
+                - RewritePath=/v3/api-docs/admin, /api-docs
 
             # ─────────────────────────────────────────────
             # AUTH — public (no token needed)
