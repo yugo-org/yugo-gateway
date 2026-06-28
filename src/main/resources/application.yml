@@ -24,25 +24,6 @@ spring:
             - name: RequestSize
               args:
                 maxSize: 10MB
-          globalcors:
-            cors-configurations:
-              '[/**]':
-                allowedOriginPatterns:
-                  - "http://localhost:3000"
-                  - "http://localhost:5173"
-                  - "${ALLOWED_ORIGIN:http://localhost:3000}"
-                allowedMethods:
-                  - GET
-                  - POST
-                  - PUT
-                  - PATCH
-                  - DELETE
-                  - OPTIONS
-                allowedHeaders:
-                  - Authorization
-                  - Content-Type
-                  - X-Requested-With
-                allowCredentials: true
           routes:
 
             # ─────────────────────────────────────────────
@@ -90,12 +71,19 @@ spring:
               filters:
                 - RewritePath=/v3/api-docs/tracking, /v3/api-docs
 
-            - id: api-docs-admin
-              uri: lb://yugo-admin
+            - id: api-docs-token
+              uri: lb://yugo-token
               predicates:
-                - Path=/v3/api-docs/admin
+                - Path=/v3/api-docs/token
               filters:
-                - RewritePath=/v3/api-docs/admin, /api-docs
+                - RewritePath=/v3/api-docs/token, /v3/api-docs
+
+            - id: api-docs-analytics
+              uri: lb://yugo-analytics
+              predicates:
+                - Path=/v3/api-docs/analytics
+              filters:
+                - RewritePath=/v3/api-docs/analytics, /v3/api-docs
 
             # ─────────────────────────────────────────────
             # AUTH — public (no token needed)
@@ -260,6 +248,116 @@ spring:
                 - AuthFilter
 
             # ─────────────────────────────────────────────
+            # VEHICLES — fleet management (ADMIN)
+            # ─────────────────────────────────────────────
+            - id: vehicles-admin
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/vehicles, /api/v1/vehicles/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+
+            # ─────────────────────────────────────────────
+            # OPERATOR SHIFTS & ASSIGNMENTS (ADMIN/OPERATOR)
+            # ─────────────────────────────────────────────
+            - id: operator-shifts
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/operator-shifts, /api/v1/operator-shifts/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,OPERATOR
+
+            - id: operator-assignments
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/operator-assignments, /api/v1/operator-assignments/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,OPERATOR
+
+            # ─────────────────────────────────────────────
+            # TRIPS — admin views
+            # ─────────────────────────────────────────────
+            - id: trips-admin
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/trips, /api/v1/trips/active/all
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+
+            # ─────────────────────────────────────────────
+            # VEHICLE-TRIPS — admin read
+            # ─────────────────────────────────────────────
+            - id: vehicle-trips-admin
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/vehicle-trips, /api/v1/vehicle-trips/active, /api/v1/vehicle-trips/{vehicleId}/all
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,OPERATOR
+
+            # ─────────────────────────────────────────────
+            # WALLET — admin views
+            # ─────────────────────────────────────────────
+            - id: wallet-admin
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/v1/wallets, /api/v1/wallets/{userId}, /api/v1/wallets/transactions, /api/v1/wallets/ledgers, /api/v1/wallets/deduct
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+
+            # ─────────────────────────────────────────────
+            # TOKEN SERVICE — device registration & provisioning
+            # ─────────────────────────────────────────────
+            - id: token-provision-admin
+              uri: lb://yugo-token
+              predicates:
+                - Path=/api/devices/admin/provision-tokens, /api/devices/admin/provision-tokens/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,OPERATOR
+
+            - id: token-devices
+              uri: lb://yugo-token
+              predicates:
+                - Path=/api/devices/register, /api/devices, /api/devices/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,OPERATOR
+
+            - id: token-generate
+              uri: lb://yugo-token
+              predicates:
+                - Path=/api/token/generate, /api/token/qr/generate
+              filters:
+                - AuthFilter
+
+            - id: token-validate
+              uri: lb://yugo-token
+              predicates:
+                - Path=/api/token/validate, /api/token/qr/validate
+
+            - id: token-revoke
+              uri: lb://yugo-token
+              predicates:
+                - Path=/api/token/revoke
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,OPERATOR
+
+            - id: token-audit
+              uri: lb://yugo-token
+              predicates:
+                - Path=/api/token/audit-logs
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+
+            # ─────────────────────────────────────────────
             # WEBHOOK — public payment callbacks
             # ─────────────────────────────────────────────
             - id: webhook
@@ -268,15 +366,21 @@ spring:
                 - Path=/api/v1/webhook/**
 
             # ─────────────────────────────────────────────
-            # YUGO-ADMIN — dashboard aggregation
+            # YUGO-ANALYTICS — dashboard aggregation
             # ─────────────────────────────────────────────
-            - id: admin-dashboard
-              uri: lb://yugo-admin
+            - id: analytics-dashboard
+              uri: lb://yugo-analytics
               predicates:
-                - Path=/api/v1/admin/**
+                - Path=/api/v1/analytics/**
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
+
+# CORS — comma-separated extra origins via env var
+# Default list (localhost:4200/3000/5173 + prod domains) is hardcoded in CorsConfig.java
+# Set ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com to add more
+cors:
+  allowed-origins: ${ALLOWED_ORIGINS:}
 
 eureka:
   client:
@@ -313,8 +417,10 @@ springdoc:
         url: /v3/api-docs/routing
       - name: tracking
         url: /v3/api-docs/tracking
-      - name: admin
-        url: /v3/api-docs/admin
+      - name: token
+        url: /v3/api-docs/token
+      - name: analytics
+        url: /v3/api-docs/analytics
 
 management:
   endpoints:
