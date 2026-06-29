@@ -116,6 +116,24 @@ spring:
                 - Path=/api/v1/auth/me, /api/v1/auth/logout
 
             # ─────────────────────────────────────────────
+            # ORGANIZATIONS & OPERATORS
+            # ─────────────────────────────────────────────
+            - id: organizations-admin
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/v1/organizations, /api/v1/organizations/**
+              filters:
+                - AuthFilter
+
+            - id: operators-admin
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/v1/operators
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+
+            # ─────────────────────────────────────────────
             # VERIFICATION — passenger KYC
             # ─────────────────────────────────────────────
             - id: verification-user
