@@ -206,11 +206,29 @@ spring:
                 - Path=/api/v1/routes, /api/v1/routes/**
                 - Method=GET
 
+            - id: routes-admin
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/v1/routes, /api/v1/routes/**
+                - Method=POST,PATCH,DELETE
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
+
             - id: stops-public
               uri: lb://yugo-route
               predicates:
                 - Path=/api/v1/stops, /api/v1/stops/**
                 - Method=GET
+
+            - id: stops-admin
+              uri: lb://yugo-route
+              predicates:
+                - Path=/api/v1/stops, /api/v1/stops/**
+                - Method=POST,PATCH,DELETE
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN
 
             - id: fares-public
               uri: lb://yugo-route
