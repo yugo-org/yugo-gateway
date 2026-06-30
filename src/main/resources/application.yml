@@ -20,7 +20,7 @@ spring:
             connect-timeout: 5000
             response-timeout: 15s
           default-filters:
-            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials RETAIN_FIRST
             - name: RequestSize
               args:
                 maxSize: 10MB
@@ -269,12 +269,12 @@ spring:
                 - RoleFilter=ADMIN
 
             # ─────────────────────────────────────────────
-            # TRACKING — public bus positions
+            # TRACKING — public bus positions (no auth)
             # ─────────────────────────────────────────────
-            - id: tracking-bus-positions
+            - id: tracking-bus-positions-public
               uri: lb://yugo-tracking
               predicates:
-                - Path=/api/v1/tracking/buses/{busId}/positions
+                - Path=/api/v1/tracking/buses/{routeId}/positions, /api/v1/tracking/buses/{busId}/position
                 - Method=GET
 
             - id: tracking-ws
@@ -284,7 +284,24 @@ spring:
               filters:
                 - AuthFilter
 
-            - id: tracking-authenticated
+            - id: tracking-fleet
+              uri: lb://yugo-tracking
+              predicates:
+                - Path=/api/v1/tracking/buses
+                - Method=GET
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
+
+            - id: tracking-manage
+              uri: lb://yugo-tracking
+              predicates:
+                - Path=/api/v1/tracking/buses/{busId}/assign, /api/v1/tracking/buses/{busId}/state
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,ORG_OWNER
+
+            - id: tracking-internal
               uri: lb://yugo-tracking
               predicates:
                 - Path=/api/v1/tracking/**
@@ -292,34 +309,43 @@ spring:
                 - AuthFilter
 
             # ─────────────────────────────────────────────
-            # VEHICLES — fleet management (ADMIN)
+            # VEHICLES — fleet management
             # ─────────────────────────────────────────────
-            - id: vehicles-admin
+            - id: vehicles-register
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/vehicles
+                - Method=POST
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,ORG_OWNER,OPERATOR
+
+            - id: vehicles-read
               uri: lb://yugo-trip
               predicates:
                 - Path=/api/v1/vehicles, /api/v1/vehicles/**
+                - Method=GET
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN
 
-            # ─────────────────────────────────────────────
-            # OPERATOR SHIFTS & ASSIGNMENTS (ADMIN/OPERATOR)
-            # ─────────────────────────────────────────────
-            - id: operator-shifts
+            - id: vehicles-manage
               uri: lb://yugo-trip
               predicates:
-                - Path=/api/v1/operator-shifts, /api/v1/operator-shifts/**
+                - Path=/api/v1/vehicles/**
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,OPERATOR
+                - RoleFilter=ADMIN,ORG_OWNER
 
+            # ─────────────────────────────────────────────
+            # OPERATOR ASSIGNMENTS
+            # ─────────────────────────────────────────────
             - id: operator-assignments
               uri: lb://yugo-trip
               predicates:
                 - Path=/api/v1/operator-assignments, /api/v1/operator-assignments/**
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,OPERATOR
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
 
             # ─────────────────────────────────────────────
             # TRIPS — admin views
@@ -333,15 +359,35 @@ spring:
                 - RoleFilter=ADMIN
 
             # ─────────────────────────────────────────────
-            # VEHICLE-TRIPS — admin read
+            # VEHICLE-TRIPS
             # ─────────────────────────────────────────────
-            - id: vehicle-trips-admin
+            - id: vehicle-trips-read
               uri: lb://yugo-trip
               predicates:
-                - Path=/api/v1/vehicle-trips, /api/v1/vehicle-trips/active, /api/v1/vehicle-trips/{vehicleId}/all
+                - Path=/api/v1/vehicle-trips
+                - Method=GET
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,OPERATOR
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
+
+            - id: vehicle-trips-active
+              uri: lb://yugo-trip
+              predicates:
+                - Path=/api/v1/vehicle-trips/{vehicleId}/active
+                - Method=GET
+              filters:
+                - AuthFilter
+
+            # ─────────────────────────────────────────────
+            # PLATFORM LEDGER
+            # ─────────────────────────────────────────────
+            - id: ledger
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/v1/ledger, /api/v1/ledger/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,ORG_OWNER,OPERATOR
 
             # ─────────────────────────────────────────────
             # WALLET — admin views
@@ -349,7 +395,7 @@ spring:
             - id: wallet-admin
               uri: lb://yugo-wallet
               predicates:
-                - Path=/api/v1/wallets, /api/v1/wallets/{userId}, /api/v1/wallets/transactions, /api/v1/wallets/ledgers, /api/v1/wallets/deduct
+                - Path=/api/v1/wallets, /api/v1/wallets/{userId}, /api/v1/wallets/transactions, /api/v1/wallets/transactions/**, /api/v1/wallets/ledgers, /api/v1/wallets/ledgers/**, /api/v1/wallets/deduct, /api/v1/wallets/refund
               filters:
                 - AuthFilter
                 - RoleFilter=ADMIN
