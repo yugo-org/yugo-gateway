@@ -30,6 +30,7 @@ public class CorsConfig {
                 "http://localhost:4200",
                 "http://localhost:3000",
                 "http://localhost:5173",
+                "http://localhost:5174",
                 "https://web.yugoo.online",
                 "https://api.yugoo.online"
         ));
