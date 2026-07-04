@@ -383,13 +383,16 @@ spring:
             # ─────────────────────────────────────────────
             # OPERATOR ASSIGNMENTS
             # ─────────────────────────────────────────────
+            # Coarse gate: managers/admins + operators (driver/conductor). The service layer
+            # is authoritative — create/list stay admin/org via @PreAuthorize, and a driver
+            # may only read their OWN /current assignment (self-scoped @PreAuthorize).
             - id: operator-assignments
               uri: lb://yugo-trip
               predicates:
                 - Path=/api/v1/operator-assignments, /api/v1/operator-assignments/**
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR,CONDUCTOR
 
             # ─────────────────────────────────────────────
             # VEHICLE-TRIPS — list (role enforced in service)

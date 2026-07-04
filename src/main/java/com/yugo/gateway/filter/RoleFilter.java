@@ -3,10 +3,10 @@ package com.yugo.gateway.filter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.cloud.gateway.support.ShortcutConfigurable.ShortcutType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Component
@@ -30,7 +30,7 @@ public class RoleFilter extends AbstractGatewayFilterFactory<RoleFilter.Config> 
                 return exchange.getResponse().setComplete();
             }
 
-            if (config.getRequiredRoles().contains(userRole)) {
+            if (config.getRoles().contains(userRole)) {
                 return chain.filter(exchange);
             }
 
@@ -41,19 +41,28 @@ public class RoleFilter extends AbstractGatewayFilterFactory<RoleFilter.Config> 
         };
     }
 
+    // GATHER_LIST collects ALL comma-separated values into `roles`. Without this the
+    // default shortcut keeps only the first role, so a rule like `RoleFilter=ADMIN,OPERATOR`
+    // silently enforced ADMIN only.
+    @Override
+    public ShortcutType shortcutType() {
+        return ShortcutType.GATHER_LIST;
+    }
+
     @Override
     public List<String> shortcutFieldOrder() {
-        // Allows YAML shorthand: - RoleFilter=ADMIN,CONDUCTOR
         return List.of("roles");
     }
 
     public static class Config {
-        private String roles;
+        private List<String> roles = List.of();
 
-        public List<String> getRequiredRoles() {
-            return Arrays.asList(roles.split(","));
+        public List<String> getRoles() {
+            return roles;
         }
 
-        public void setRoles(String roles) { this.roles = roles; }
+        public void setRoles(List<String> roles) {
+            this.roles = roles;
+        }
     }
 }
