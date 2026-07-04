@@ -273,6 +273,22 @@ spring:
                 - Method=GET
 
             # ─────────────────────────────────────────────
+            # PLACES — geocoding proxy (public, no auth; keeps Baato key server-side)
+            # ─────────────────────────────────────────────
+            - id: places-public
+              uri: lb://yugo-routing
+              predicates:
+                - Path=/api/v1/places/**
+                - Method=GET
+              filters:
+                # No AuthFilter — public. Rate-limit by client IP to protect the Baato quota.
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 30
+                    key-resolver: "#{@ipKeyResolver}"
+
+            # ─────────────────────────────────────────────
             # ROUTING — journey planner
             # ─────────────────────────────────────────────
             - id: routing-journeys
@@ -471,6 +487,14 @@ spring:
               uri: lb://yugo-wallet
               predicates:
                 - Path=/api/v1/webhook/**
+
+            # Khalti browser return URL (no /v1 prefix — Khalti-registered return URL)
+            - id: webhook-khalti-return
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/webhook/**
+              filters:
+                - RewritePath=/api/webhook/(?<segment>.*), /api/v1/webhook/${segment}
 
             # ─────────────────────────────────────────────
             # YUGO-ANALYTICS — dashboard aggregation
