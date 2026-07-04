@@ -160,6 +160,14 @@ spring:
               filters:
                 - AuthFilter
 
+            # KYC document upload (multipart) — any authenticated user
+            - id: documents-user
+              uri: lb://yugo-auth
+              predicates:
+                - Path=/api/v1/documents/**
+              filters:
+                - AuthFilter
+
             # ─────────────────────────────────────────────
             # TRIPS — tap in/out
             # ─────────────────────────────────────────────
