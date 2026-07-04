@@ -404,7 +404,7 @@ spring:
                 - Method=GET
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR
 
             # ─────────────────────────────────────────────
             # PLATFORM LEDGER
