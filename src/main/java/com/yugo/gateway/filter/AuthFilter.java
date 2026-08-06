@@ -33,7 +33,16 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
     @Override
     public GatewayFilter apply(Config config) {
         return (exchange, chain) -> {
-            String authHeader = exchange.getRequest()
+            var request = exchange.getRequest();
+
+            // Public device ingest: GPS trackers POST positions with a device key
+            // (validated in yugo-tracking), not a user JWT.
+            if (org.springframework.http.HttpMethod.POST.equals(request.getMethod())
+                    && "/api/v1/tracking/positions".equals(request.getURI().getPath())) {
+                return chain.filter(exchange);
+            }
+
+            String authHeader = request
                     .getHeaders()
                     .getFirst(HttpHeaders.AUTHORIZATION);
 
