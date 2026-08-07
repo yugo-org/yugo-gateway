@@ -224,7 +224,7 @@ spring:
             - id: wallet-passenger
               uri: lb://yugo-wallet
               predicates:
-                - Path=/api/v1/wallets/balance, /api/v1/wallets/topup, /api/v1/wallets/transactions/user
+                - Path=/api/v1/wallets/balance, /api/v1/wallets/topup, /api/v1/wallets/transactions/user, /api/v1/wallets/transactions/user/**
               filters:
                 - AuthFilter
                 - name: RequestRateLimiter
