@@ -174,7 +174,7 @@ spring:
             - id: trips-start
               uri: lb://yugo-trip
               predicates:
-                - Path=/api/v1/trips/start
+                - Path=/api/v1/trips/start, /api/v1/trips/tap
               filters:
                 - AuthFilter
                 - name: RequestRateLimiter
