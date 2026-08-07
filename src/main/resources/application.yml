@@ -345,6 +345,14 @@ spring:
                 - AuthFilter
                 - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
 
+            - id: tracking-devices
+              uri: lb://yugo-tracking
+              predicates:
+                - Path=/api/v1/tracking/devices, /api/v1/tracking/devices/**
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
+
             - id: tracking-manage
               uri: lb://yugo-tracking
               predicates:
