@@ -354,7 +354,7 @@ spring:
             - id: tracking-bus-positions-public
               uri: lb://yugo-tracking
               predicates:
-                - Path=/api/v1/tracking/buses/{routeId}/positions, /api/v1/tracking/buses/{busId}/position
+                - Path=/api/v1/tracking/buses/{routeId}/positions, /api/v1/tracking/buses/{busId}/position, /api/v1/tracking/vehicles/{vehicleId}/position
                 - Method=GET
 
             - id: tracking-ws
