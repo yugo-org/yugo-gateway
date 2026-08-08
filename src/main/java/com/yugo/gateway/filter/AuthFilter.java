@@ -62,6 +62,7 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
 
             String userId   = claims.getSubject();
             String userRole = claims.get("role", String.class);
+            String orgId    = claims.get("org_id", String.class);
 
             return blacklistRedisTemplate.hasKey(BLACKLIST_PREFIX + token)
                     .defaultIfEmpty(false)
@@ -69,21 +70,29 @@ public class AuthFilter extends AbstractGatewayFilterFactory<AuthFilter.Config> 
                         if (isBlacklisted) {
                             return unauthorized(exchange, "Token has been revoked");
                         }
-                        return chain.filter(mutate(exchange, userId, userRole));
+                        return chain.filter(mutate(exchange, userId, userRole, orgId));
                     })
                     .onErrorResume(ex -> {
                         // Redis unavailable — fail-open, same policy as yugo-auth
                         log.warn("Redis blacklist check failed, allowing through: {}", ex.getMessage());
-                        return chain.filter(mutate(exchange, userId, userRole));
+                        return chain.filter(mutate(exchange, userId, userRole, orgId));
                     });
         };
     }
 
-    private ServerWebExchange mutate(ServerWebExchange exchange, String userId, String userRole) {
+    private ServerWebExchange mutate(ServerWebExchange exchange, String userId,
+                                     String userRole, String orgId) {
         return exchange.mutate()
                 .request(r -> r.headers(headers -> {
+                    // set() replaces anything the client sent, so identity always comes
+                    // from the verified token and never from a spoofed request header.
                     headers.set("X-User-Id",   userId);
                     headers.set("X-User-Role", userRole);
+                    if (orgId != null && !orgId.isBlank()) {
+                        headers.set("X-Org-ID", orgId);
+                    } else {
+                        headers.remove("X-Org-ID");
+                    }
                 }))
                 .build();
     }

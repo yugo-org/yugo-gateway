@@ -207,7 +207,7 @@ spring:
                 - Method=POST
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR,CONDUCTOR,DRIVER
 
             # ─────────────────────────────────────────────
             # VEHICLE TRIPS — operator (bus route start/end)
@@ -405,7 +405,7 @@ spring:
                 - Method=POST
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,ORG_OWNER,OPERATOR
+                - RoleFilter=ADMIN,ORG_OWNER,OPERATOR,CONDUCTOR,DRIVER
 
             - id: vehicles-read
               uri: lb://yugo-trip
@@ -435,7 +435,7 @@ spring:
                 - Path=/api/v1/operator-assignments, /api/v1/operator-assignments/**
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR,CONDUCTOR
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR,CONDUCTOR,DRIVER
 
             # ─────────────────────────────────────────────
             # VEHICLE-TRIPS — list (role enforced in service)
@@ -447,7 +447,7 @@ spring:
                 - Method=GET
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR,CONDUCTOR,DRIVER
 
             # ─────────────────────────────────────────────
             # PLATFORM LEDGER
@@ -458,7 +458,7 @@ spring:
                 - Path=/api/v1/ledger, /api/v1/ledger/**
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,ORG_OWNER,OPERATOR
+                - RoleFilter=ADMIN,ORG_OWNER,OPERATOR,CONDUCTOR,DRIVER
 
             # ─────────────────────────────────────────────
             # WALLET — admin views
@@ -488,7 +488,7 @@ spring:
                 - Path=/api/devices/admin/provision-tokens, /api/devices/admin/provision-tokens/**
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,OPERATOR
+                - RoleFilter=ADMIN,OPERATOR,CONDUCTOR,DRIVER
 
             - id: token-devices
               uri: lb://yugo-token
@@ -496,7 +496,7 @@ spring:
                 - Path=/api/devices/register, /api/devices, /api/devices/**
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,OPERATOR
+                - RoleFilter=ADMIN,OPERATOR,CONDUCTOR,DRIVER
 
             - id: token-generate
               uri: lb://yugo-token
@@ -516,7 +516,7 @@ spring:
                 - Path=/api/token/revoke
               filters:
                 - AuthFilter
-                - RoleFilter=ADMIN,OPERATOR
+                - RoleFilter=ADMIN,OPERATOR,CONDUCTOR,DRIVER
 
             - id: token-audit
               uri: lb://yugo-token
