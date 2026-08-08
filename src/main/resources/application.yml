@@ -214,7 +214,7 @@ spring:
             - id: vehicle-trips-operator
               uri: lb://yugo-trip
               predicates:
-                - Path=/api/v1/vehicle-trips/start, /api/v1/vehicle-trips/end
+                - Path=/api/v1/vehicle-trips/start, /api/v1/vehicle-trips/end, /api/v1/vehicle-trips/active
               filters:
                 - AuthFilter
 
