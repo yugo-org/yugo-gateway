@@ -207,6 +207,7 @@ spring:
                 - Method=POST
               filters:
                 - AuthFilter
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER,OPERATOR
 
             # ─────────────────────────────────────────────
             # VEHICLE TRIPS — operator (bus route start/end)
@@ -233,11 +234,28 @@ spring:
                     redis-rate-limiter.burstCapacity: 60
                     key-resolver: "#{@userKeyResolver}"
 
-            # WALLET — travel holds (passenger pre-commits spend for offline day)
-            - id: wallet-holds
+            # WALLET — tickets (passenger locks value once, rides offline until spent).
+            # Deliberately NOT a /** glob: /holds/settle stays internal-only.
+            - id: wallet-tickets
               uri: lb://yugo-wallet
               predicates:
-                - Path=/api/v1/wallet/holds, /api/v1/wallet/holds/**
+                - Path=/api/v1/wallet/holds
+              filters:
+                - AuthFilter
+
+            - id: wallet-ticket-detail
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/v1/wallet/holds/{holdId}
+                - Method=GET
+              filters:
+                - AuthFilter
+
+            - id: wallet-ticket-cancel
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/v1/wallet/holds/{holdId}/cancel
+                - Method=POST
               filters:
                 - AuthFilter
 
