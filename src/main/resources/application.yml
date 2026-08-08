@@ -243,6 +243,15 @@ spring:
               filters:
                 - AuthFilter
 
+            - id: wallet-tickets-admin
+              uri: lb://yugo-wallet
+              predicates:
+                - Path=/api/v1/wallet/holds/all
+                - Method=GET
+              filters:
+                - AuthFilter
+                - RoleFilter=ADMIN,ORG_OWNER,ORG_MANAGER
+
             - id: wallet-ticket-detail
               uri: lb://yugo-wallet
               predicates:
