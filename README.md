@@ -10,6 +10,8 @@ API gateway for the Yugo transit platform: a single entry point that authenticat
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
+[Yugo overview](https://github.com/yugo-org) · [Architecture](https://github.com/yugo-org#architecture) · [Run the platform](https://github.com/yugo-org/yugo-infra)
+
 ## What it does
 
 Clients call this service, and it forwards each request to a backend service discovered through [yugo-eureka](https://github.com/yugo-org/yugo-eureka). It validates JWTs issued by [yugo-auth](https://github.com/yugo-org/yugo-auth), checks the token blacklist in Redis, and passes the caller's identity downstream as headers.
